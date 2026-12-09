@@ -104,40 +104,50 @@ function valueTable(ind, p, states) {
 const titleSel = (ind, p) => `${ind.levels[p.l]}${p.g !== 'T' ? ' · ' + ind.genders[p.g] : ''}${p.m !== 'all' ? ' · ' + ind.mgmts[p.m] : ''}`;
 
 // ================= HOME
+// [indicator, level, label, stage tag]  — stage: P = Primary, U = Upper Primary, S = Secondary, H = Higher Secondary, X = all schools / mixed
 const GLANCE = [
-  ['ger', 'prim', 'GER, Primary (1–5)'], ['ger', 'upr', 'GER, Upper Primary (6–8)'], ['ger', 'sec', 'GER, Secondary (9–10)'], ['ger', 'hs', 'GER, Higher Secondary (11–12)'],
-  ['ner', 'sec', 'NER, Secondary (9–10)'],
-  ['drop', 'prim', 'Dropout, Primary (1–5)'], ['drop', 'upr', 'Dropout, Upper Primary (6–8)'], ['drop', 'sec', 'Dropout, Secondary (9–10)'],
-  ['trans', 't56', 'Transition, Class 5 to 6'], ['trans', 't89', 'Transition, Class 8 to 9'], ['trans', 't1011', 'Transition, Class 10 to 11'],
-  ['reten', 'r12', 'Retention up to Class 12'],
-  ['ptr', 'prim', 'PTR, Primary'], ['ptr', 'sec', 'PTR, Secondary'],
-  ['trained', 'sec', 'Trained teachers, Secondary (%)'],
-  ['elec', 'all', 'Schools with electricity (%)'], ['girlt', 'all', "Schools with girls' toilet (%)"], ['computer', 'all', 'Schools with computers (%)'], ['internet', 'all', 'Schools with internet (%)']
+  ['ger', 'prim', 'GER, Primary (1–5)', 'P'], ['ger', 'upr', 'GER, Upper Primary (6–8)', 'U'], ['ger', 'sec', 'GER, Secondary (9–10)', 'S'], ['ger', 'hs', 'GER, Higher Secondary (11–12)', 'H'],
+  ['ner', 'prim', 'NER, Primary (1–5)', 'P'], ['ner', 'upr', 'NER, Upper Primary (6–8)', 'U'], ['ner', 'sec', 'NER, Secondary (9–10)', 'S'], ['ner', 'hs', 'NER, Higher Secondary (11–12)', 'H'],
+  ['aner', 'prim', 'ANER, Primary (1–5)', 'P'], ['aner', 'upr', 'ANER, Upper Primary (6–8)', 'U'], ['aner', 'sec', 'ANER, Secondary (9–10)', 'S'],
+  ['drop', 'prim', 'Dropout, Primary (1–5)', 'P'], ['drop', 'upr', 'Dropout, Upper Primary (6–8)', 'U'], ['drop', 'sec', 'Dropout, Secondary (9–10)', 'S'],
+  ['promo', 'prim', 'Promotion, Primary (1–5)', 'P'], ['promo', 'upr', 'Promotion, Upper Primary (6–8)', 'U'], ['promo', 'sec', 'Promotion, Secondary (9–10)', 'S'],
+  ['repet', 'prim', 'Repetition, Primary (1–5)', 'P'], ['repet', 'upr', 'Repetition, Upper Primary (6–8)', 'U'], ['repet', 'sec', 'Repetition, Secondary (9–10)', 'S'],
+  ['trans', 't56', 'Transition, Class 5 to 6', 'P'], ['trans', 't89', 'Transition, Class 8 to 9', 'U'], ['trans', 't1011', 'Transition, Class 10 to 11', 'S'],
+  ['reten', 'r5', 'Retention, Primary (1 to 5)', 'P'], ['reten', 'r8', 'Retention, Elementary (1 to 8)', 'U'], ['reten', 'r10', 'Retention up to Class 10', 'S'], ['reten', 'r12', 'Retention up to Class 12', 'H'],
+  ['ptr', 'prim', 'PTR, Primary', 'P'], ['ptr', 'upr', 'PTR, Upper Primary', 'U'], ['ptr', 'sec', 'PTR, Secondary', 'S'], ['ptr', 'hs', 'PTR, Higher Secondary', 'H'],
+  ['trained', 'prim', 'Trained teachers, Primary (%)', 'P'], ['trained', 'upr', 'Trained teachers, Upper Primary (%)', 'U'], ['trained', 'sec', 'Trained teachers, Secondary (%)', 'S'], ['trained', 'hs', 'Trained teachers, Higher Secondary (%)', 'H'],
+  ['elec', 'all', 'Schools with electricity (%)', 'X'], ['toilet', 'all', 'Schools with a functional toilet (%)', 'X'], ['girlt', 'all', "Schools with girls' toilet (%)", 'X'], ['boyt', 'all', "Schools with boys' toilet (%)", 'X'],
+  ['cwsnt', 'all', 'Schools with CWSN-friendly toilet (%)', 'X'], ['computer', 'all', 'Schools with computers (%)', 'X'], ['pedcomp', 'all', 'Schools with functional computer for teaching (%)', 'X'],
+  ['internet', 'all', 'Schools with internet (%)', 'X'], ['diglib', 'all', 'Schools with digital library (%)', 'X'], ['solar', 'all', 'Schools with solar panel (%)', 'X'],
+  ['kgarden', 'all', 'Schools with kitchen garden (%)', 'X'], ['scilab', 'all', 'Schools (with Secondary sections) with science lab (%)', 'S'], ['tink', 'all', 'Secondary schools with tinkering lab (%)', 'S']
 ];
+const STAGES = { P: 'Primary', U: 'Upper Primary', S: 'Secondary', H: 'Higher Secondary', X: 'All schools' };
+const GF = { grp: '', stg: '', st: ORDER.filter(s => s !== 'IN'), q: '', show: 'all' };
 function home(p) {
   if (!YEARS.includes(p.y)) p.y = YEARS[YEARS.length - 1];
   const y = p.y;
-  const k = (id, l, g = 'T', m = 'all') => val(IND[id], null, y, l, g, m);
   const kpi = s => {
     const r = (id, l, lab) => `<div class="l">${lab}<b>${fmt(IND[id], val(IND[id], s, y, l, 'T', 'all'))}${IND[id].unit === '%' ? '%' : ''}</b></div>`;
     return `<div class="kpi${s === 'IN' ? ' india' : ''}" data-s="${s}"><div class="st">${esc(sname(s))}</div>` +
       r('enr', 'all', 'Enrolment') + r('ger', 'sec', 'GER Secondary') + r('drop', 'sec', 'Dropout Secondary') + r('trans', 't1011', 'Transition 10→11') + r('ptr', 'sec', 'PTR Secondary') + '</div>';
   };
-  const rows = GLANCE.map(([id, l, lab]) => {
-    const ind = IND[id], iv = val(ind, 'IN', y, l, 'T', 'all');
-    return `<tr><td>${esc(lab)}</td>` + ORDER.map(s => {
-      const v = val(ind, s, y, l, 'T', 'all'), b = s === 'IN' ? null : better(ind, v, iv);
-      return `<td class="click ${b === true ? 'good' : b === false ? 'bad' : v === null ? 'na' : ''}" data-i="${id}" data-l="${l}" data-s="${s}">${fmt(ind, v)}</td>`;
-    }).join('') + '</tr>';
-  }).join('');
   $('#view').innerHTML = `
     <h1>Summary, ${y}</h1>
     <p class="lead">Click a state card or any number to drill down. Use <b>Compare</b> to put any states side by side.</p>
     <div class="controls" style="margin-bottom:14px">${selectHTML('h-y', 'Year', YEARS.map(v => [v, v]), y)}</div>
     <div class="kpis">${ORDER.map(kpi).join('')}</div>
     <div class="card"><h2>Indicators at a glance, ${y}</h2>
-      <div class="tablewrap"><table class="grid"><tr><th>Indicator</th>${ORDER.map(s => `<th>${esc(sname(s))}</th>`).join('')}</tr>${rows}</table></div>
-      <div class="legend"><span class="g">Better than India</span><span class="b">Behind India</span><span>Colour compares the printed state value with the printed India value (for dropout and PTR, lower is better).</span></div>
+      <div class="controls" style="margin-bottom:10px">
+        ${selectHTML('g-grp', 'Category', [['', 'All categories'], ...[...new Set(GLANCE.map(r => IND[r[0]].group))].map(g => [g, g])], GF.grp)}
+        ${selectHTML('g-stg', 'Level', [['', 'All levels'], ...Object.entries(STAGES)], GF.stg)}
+        ${selectHTML('g-show', 'Show rows', [['all', 'All rows'], ['behind', 'Any selected state behind India'], ['better', 'Any selected state better than India']], GF.show)}
+        <label class="ctl">Search indicator<input id="g-q" type="search" placeholder="e.g. dropout, toilet" value="${esc(GF.q)}" style="font:inherit;font-size:15px;padding:6px 8px;border:1px solid #ccc;border-radius:6px;min-width:200px"></label>
+        <button class="btn ghost" id="g-reset">Reset filters</button>
+      </div>
+      <div class="ctl" style="margin-bottom:10px">States (India is always shown)<div class="chips">${ORDER.filter(s => s !== 'IN').map(s => `<button class="chip g-chip${GF.st.includes(s) ? ' on' : ''}" data-s="${s}">${esc(sname(s))}</button>`).join('')}</div></div>
+      <div class="tablewrap"><table class="grid" id="glance"></table></div>
+      <div class="hint" id="g-count"></div>
+      <div class="legend"><span class="g">Better than India</span><span class="b">Behind India</span><span>Colour compares the printed state value with the printed India value (for dropout, repetition and PTR, lower is better).</span></div>
     </div>
     <div class="row">
       <div class="card"><h3>Dropout rate, Secondary (9–10): four-year trend</h3><div class="chartbox"><canvas id="h1"></canvas></div><div class="hint">Click a state in the legend to hide or show it.</div></div>
@@ -145,7 +155,42 @@ function home(p) {
     </div>`;
   $('#h-y').onchange = e => go('home', { y: e.target.value });
   document.querySelectorAll('.kpi').forEach(el => el.onclick = () => go('explore', { i: 'ger', l: 'sec', s: el.dataset.s, y }));
-  document.querySelectorAll('td.click').forEach(el => el.onclick = () => go('explore', { i: el.dataset.i, l: el.dataset.l, s: el.dataset.s === 'IN' ? 'UP' : el.dataset.s, y }));
+  const drawGlance = () => {
+    const cols = ORDER.filter(s => s === 'IN' || GF.st.includes(s));
+    const q = GF.q.trim().toLowerCase();
+    const rows = GLANCE.filter(([id, l, lab, tag]) => {
+      const ind = IND[id];
+      if (GF.grp && ind.group !== GF.grp) return false;
+      if (GF.stg && tag !== GF.stg) return false;
+      if (q && !lab.toLowerCase().includes(q) && !ind.name.toLowerCase().includes(q)) return false;
+      if (GF.show !== 'all') {
+        const iv = val(ind, 'IN', y, l, 'T', 'all');
+        const want = GF.show === 'better';
+        if (!cols.some(s => s !== 'IN' && better(ind, val(ind, s, y, l, 'T', 'all'), iv) === want)) return false;
+      }
+      return true;
+    });
+    $('#glance').innerHTML = `<tr><th>Indicator</th>${cols.map(s => `<th>${esc(sname(s))}</th>`).join('')}</tr>` + (rows.length ? rows.map(([id, l, lab]) => {
+      const ind = IND[id], iv = val(ind, 'IN', y, l, 'T', 'all');
+      return `<tr><td>${esc(lab)}</td>` + cols.map(s => {
+        const v = val(ind, s, y, l, 'T', 'all'), b = s === 'IN' ? null : better(ind, v, iv);
+        return `<td class="click ${b === true ? 'good' : b === false ? 'bad' : v === null ? 'na' : ''}" data-i="${id}" data-l="${l}" data-s="${s}">${fmt(ind, v)}</td>`;
+      }).join('') + '</tr>';
+    }).join('') : `<tr><td colspan="${cols.length + 1}" style="text-align:center;color:#888">No indicator matches these filters.</td></tr>`);
+    $('#g-count').textContent = `Showing ${rows.length} of ${GLANCE.length} indicators.`;
+    document.querySelectorAll('#glance td.click').forEach(el => el.onclick = () => go('explore', { i: el.dataset.i, l: el.dataset.l, s: el.dataset.s === 'IN' ? 'UP' : el.dataset.s, y }));
+  };
+  $('#g-grp').onchange = e => { GF.grp = e.target.value; drawGlance(); };
+  $('#g-stg').onchange = e => { GF.stg = e.target.value; drawGlance(); };
+  $('#g-show').onchange = e => { GF.show = e.target.value; drawGlance(); };
+  $('#g-q').oninput = e => { GF.q = e.target.value; drawGlance(); };
+  document.querySelectorAll('.g-chip').forEach(el => el.onclick = () => {
+    const s = el.dataset.s;
+    if (GF.st.includes(s)) { if (GF.st.length === 1) return; GF.st = GF.st.filter(x => x !== s); } else GF.st = ORDER.filter(x => x === s || GF.st.includes(x));
+    el.classList.toggle('on', GF.st.includes(s)); drawGlance();
+  });
+  $('#g-reset').onclick = () => { Object.assign(GF, { grp: '', stg: '', st: ORDER.filter(s => s !== 'IN'), q: '', show: 'all' }); home(p); };
+  drawGlance();
   const dr = IND.drop, ge = IND.ger;
   chart('h1', { type: 'line', data: { labels: YEARS, datasets: ORDER.map(s => Object.assign(lineDS(sname(s), YEARS.map(yy => val(dr, s, yy, 'sec', 'T', 'all')), SCOL[s]), s === 'IN' ? { borderDash: [6, 4] } : {})) },
     options: baseOpts(dr, { plugins: Object.assign(baseOpts(dr).plugins, { datalabels: { display: false } }) }) });
