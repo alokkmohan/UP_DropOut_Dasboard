@@ -262,6 +262,92 @@ function compare(p) {
     options: baseOpts(ind, { onClick: (e, el) => { if (el.length) { p.m = mg[el[0].index]; go('compare', p); } } }) });
 }
 
+
+// ================= GIRLS' EDUCATION
+// [indicator, level, label, gender key for girls, gender key for boys]
+const GIRLS = [
+  ['enr', 'prim', 'Enrolment, Primary (Classes 1–5)'], ['enr', 'upr', 'Enrolment, Upper Primary (Classes 6–8)'],
+  ['enr', 'sec', 'Enrolment, Secondary (Classes 9–10)'], ['enr', 'hs', 'Enrolment, Higher Secondary (Classes 11–12)'],
+  ['ger', 'prim', 'GER, Primary (Classes 1–5)'], ['ger', 'upr', 'GER, Upper Primary (Classes 6–8)'], ['ger', 'sec', 'GER, Secondary (Classes 9–10)'], ['ger', 'hs', 'GER, Higher Secondary (Classes 11–12)'],
+  ['n_ger', 'nsec', 'GER, NEP Secondary stage (Classes 9–12)'],
+  ['ner', 'sec', 'NER, Secondary (Classes 9–10)'], ['ner', 'hs', 'NER, Higher Secondary (Classes 11–12)'],
+  ['drop', 'prim', 'Dropout, Primary (Classes 1–5)'], ['drop', 'upr', 'Dropout, Upper Primary (Classes 6–8)'], ['drop', 'sec', 'Dropout, Secondary (Classes 9–10)'],
+  ['n_drop', 'nsec', 'Dropout, NEP Secondary stage (Classes 9–12)'],
+  ['promo', 'sec', 'Promotion, Secondary (Classes 9–10)'],
+  ['trans', 't56', 'Transition, Class 5 to 6'], ['trans', 't89', 'Transition, Class 8 to 9'], ['trans', 't1011', 'Transition, Class 10 to 11'],
+  ['reten', 'r8', 'Retention, Classes 1 to 8'], ['reten', 'r10', 'Retention up to Class 10'], ['reten', 'r12', 'Retention up to Class 12'],
+  ['ger_sc', 'sec', 'GER of SC students, Secondary (Classes 9–10)'],
+  ['cwsn', 'all', 'CWSN enrolment, all levels'],
+  ['tch', 'all', 'Teachers, all levels (Female vs Male)'],
+  ['girlt', 'all', "Schools with functional girls' toilet (%)", 'T', null]
+].map(([id, l, lab, g = 'G', b = 'B']) => ({ id, l, lab, g, b, k: id + '|' + l }));
+function girls(p) {
+  if (!STATES[p.s]) p.s = 'UP';
+  if (!YEARS.includes(p.y)) p.y = YEARS[YEARS.length - 1];
+  if (!GIRLS.some(r => r.k === p.k)) p.k = 'drop|sec';
+  const s = p.s, y = p.y, Y0 = YEARS[0], R = GIRLS.find(r => r.k === p.k), ind = IND[R.id];
+  const gv = (r, st, yy) => val(IND[r.id], st, yy, r.l, r.g, 'all');
+  const bv = (r, st, yy) => r.b ? val(IND[r.id], st, yy, r.l, r.b, 'all') : null;
+  const pct = r => IND[r.id].unit === '%' ? '%' : '';
+  const cmpCls = (r, a, b) => { const x = better(IND[r.id], a, b); return x === true ? 'good' : x === false ? 'bad' : ''; };
+  const trendCell = r => {
+    const a = gv(r, s, Y0), b = gv(r, s, YEARS[YEARS.length - 1]);
+    if (a === null || b === null) return '<td class="na">—</td>';
+    const up = b > a, same = b === a, ind = IND[r.id];
+    const arrow = same ? '→' : up ? '▲' : '▼';
+    const cls = ind.lowerBetter === null || ind.lowerBetter === undefined || same ? '' : ((ind.lowerBetter ? !up : up) ? 'good' : 'bad');
+    return `<td class="${cls}" style="text-align:center">${arrow} ${same ? 'Same' : up ? 'Rose' : 'Fell'}</td>`;
+  };
+  const rows = GIRLS.map(r => {
+    const g = gv(r, s, y), b = bv(r, s, y), ig = gv(r, 'IN', y);
+    return `<tr class="${r.k === p.k ? 'selrow' : ''}"><td class="rowlab" data-k="${r.k}">${r.k === p.k ? '▶ ' : ''}${esc(r.lab)}</td>` +
+      YEARS.map(yy => `<td>${fmt(IND[r.id], gv(r, s, yy))}</td>`).join('') +
+      `<td style="color:#555">${r.b ? fmt(IND[r.id], b) : '—'}</td>` +
+      `<td class="${r.b ? cmpCls(r, g, b) : ''}" style="text-align:center">${r.b && g !== null && b !== null ? (better(IND[r.id], g, b) === null ? (g === b ? 'Equal' : (g > b ? (r.id === 'tch' ? 'More female' : 'More girls') : (r.id === 'tch' ? 'Fewer female' : 'Fewer girls'))) : better(IND[r.id], g, b) ? 'Girls better' : 'Girls behind') : '—'}</td>` +
+      (s === 'IN' ? '' : `<td class="${cmpCls(r, g, ig)}">${fmt(IND[r.id], ig)}</td>`) + trendCell(r) + '</tr>';
+  }).join('');
+  const bl = (r) => r.id === 'tch' ? 'Male' : 'Boys';
+  $('#view').innerHTML = `
+    <h1>Girls' Education</h1>
+    <p class="lead">Every girls' indicator printed in the UDISE+ reports, for one state at a time, with boys and India alongside. Click an indicator name to chart it.</p>
+    <div class="card"><div class="controls">
+      ${selectHTML('gs-s', 'State', ORDER.map(x => [x, sname(x)]), s)}
+      ${selectHTML('gs-y', 'Year for comparison', YEARS.map(v => [v, v]), y)}
+      ${selectHTML('gs-k', 'Indicator for charts', GIRLS.map(r => [r.k, r.lab]), p.k)}
+    </div></div>
+    <div class="card"><h2>${esc(sname(s))}: girls, ${Y0} to ${YEARS[YEARS.length - 1]}</h2>
+      <div class="tablewrap"><table class="grid"><tr><th>Indicator (girls)</th>${YEARS.map(v => `<th>${v}</th>`).join('')}<th>Boys ${y}</th><th>Girls vs boys ${y}</th>${s === 'IN' ? '' : `<th>India girls ${y}</th>`}<th>${Y0} → ${YEARS[YEARS.length - 1]}</th></tr>${rows}</table></div>
+      <div class="legend"><span class="g">Better</span><span class="b">Worse / behind</span><span>Colours compare printed values: girls with boys, the state with India, and the last year with the first. For dropout, lower is better; for enrolment and teacher numbers no colour is given. "Teachers" compares female with male teachers.</span></div>
+    </div>
+    <div class="row">
+      <div class="card"><h3 id="gc1t"></h3><div class="chartbox"><canvas id="gc1"></canvas></div></div>
+      <div class="card"><h3 id="gc2t"></h3><div class="chartbox"><canvas id="gc2"></canvas></div><div class="hint">Click a bar to switch to that state.</div></div>
+    </div>
+    <div class="card"><h3>${esc(sname(s))}: girls' enrolment by level (lakh)</h3><div class="chartbox"><canvas id="gc3"></canvas></div><div class="hint">Source: UDISE+ reports, 10+2 structure, Tables 5.x. Values as printed.</div></div>
+    <div class="card"><div class="hint" style="margin:0">Source: UDISE+ reports 2022-23 to 2025-26 (10+2 and NEP 5+3+3+4 structures). Values as printed; "Rose/Fell" and the colours only compare printed values. Some values move sharply between years (for example Uttar Pradesh Primary dropout 19.0, 1.7, 0.0, 0.0 for girls); the reports give no reason.</div></div>`;
+  const nav = q => go('girls', Object.assign({ s, y, k: p.k }, q));
+  $('#gs-s').onchange = e => nav({ s: e.target.value });
+  $('#gs-y').onchange = e => nav({ y: e.target.value });
+  $('#gs-k').onchange = e => nav({ k: e.target.value });
+  document.querySelectorAll('td.rowlab').forEach(el => el.onclick = () => nav({ k: el.dataset.k }));
+  // chart 1: girls vs boys trend (and India girls)
+  $('#gc1t').textContent = `${R.lab}: ${R.id === 'tch' ? 'female vs male' : 'girls' + (R.b ? ' vs boys' : '')}, ${sname(s)}`;
+  const ds1 = [lineDS(R.id === 'tch' ? 'Female' : 'Girls', YEARS.map(yy => gv(R, s, yy)), GCOL.G)];
+  if (R.b) ds1.push(lineDS(bl(R), YEARS.map(yy => bv(R, s, yy)), GCOL.B));
+  if (s !== 'IN' && ind.unit !== 'num') ds1.push(Object.assign(lineDS('India girls', YEARS.map(yy => gv(R, 'IN', yy)), SCOL.IN), { borderDash: [6, 4] }));
+  chart('gc1', { type: 'line', data: { labels: YEARS, datasets: ds1 }, options: baseOpts(ind, { scales: { x: { grid: { display: false } }, y: { grace: '15%', ticks: { callback: v => ind.unit === 'num' ? Number(v).toLocaleString('en-IN') : v } } } }) });
+  // chart 2: all states, girls, year
+  const st2 = ind.unit === 'num' ? ORDER.filter(x => x !== 'IN') : ORDER;
+  $('#gc2t').textContent = `${R.lab}: ${R.id === 'tch' ? 'female teachers' : 'girls'} in all states, ${y}`;
+  chart('gc2', { type: 'bar', data: { labels: st2.map(sname), datasets: [barDS('Girls', st2.map(x => gv(R, x, y)), st2.map(x => x === s ? SCOL[x] : x === 'IN' ? '#8A8A8A' : SCOL[x] + '66'))] },
+    options: baseOpts(ind, { plugins: Object.assign(baseOpts(ind).plugins, { legend: { display: false } }), onClick: (e, el) => { if (el.length) nav({ s: st2[el[0].index] }); } }) });
+  // chart 3: girls enrolment by level
+  const E = IND.enr, lv = [['prim', '#B02A37'], ['upr', '#E07B00'], ['sec', '#1565C0'], ['hs', '#2E7D32']];
+  chart('gc3', { type: 'line', data: { labels: YEARS, datasets: lv.map(([l, c]) => lineDS(E.levels[l], YEARS.map(yy => { const v = val(E, s, yy, l, 'G', 'all'); return v === null ? null : v / 1e5; }), c)) },
+    options: baseOpts(E, { plugins: Object.assign(baseOpts(E).plugins, { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw.toFixed(2)} lakh` } }, datalabels: Object.assign({}, baseOpts(E).plugins.datalabels, { formatter: v => v === null ? '' : v.toFixed(2) }) }),
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grace: '10%', ticks: { callback: v => v } } } }) });
+}
+
 // ================= ABOUT
 function about() {
   const m = DATA.meta;
@@ -282,11 +368,11 @@ function render() {
   const { page, p } = parse();
   Object.values(charts).forEach(c => c.destroy()); for (const k in charts) delete charts[k];
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === page));
-  ({ home, explore, compare, about }[page] || home)(p);
+  ({ home, explore, compare, girls, about }[page] || home)(p);
   window.scrollTo(0, 0);
 }
 
-fetch('data/udise.json?v=202612091100').then(r => r.json()).then(j => {
+fetch('data/udise.json?v=202612091115').then(r => r.json()).then(j => {
   DATA = j; YEARS = j.meta.years; STATES = j.meta.states;
   j.indicators.forEach(d => IND[d.id] = d);
   Chart.register(ChartDataLabels);
