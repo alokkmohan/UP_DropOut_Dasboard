@@ -71,6 +71,3 @@ td.na { color: #aaa; }
   .chartbox { height: 300px; }
   .top { position: static; }
 }
-td.rowlab { cursor: pointer; }
-td.rowlab:hover { color: var(--red); text-decoration: underline; }
-tr.selrow td.rowlab { background: var(--red-l); color: var(--red); font-weight: 700; }
