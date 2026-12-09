@@ -95,7 +95,13 @@ function bindControls(page, p) {
     if (el) el.onchange = () => { p[k] = el.value; go(page, p); };
   });
 }
-const sourceLine = ind => `Source: ${esc(ind.source)}, ${esc(ind.table)}. Values as printed.`;
+const RATE10 = ['ger', 'ger_sc', 'ner', 'aner', 'drop', 'promo', 'repet', 'trans', 'reten', 'ptr'];
+function sourceLine(ind) {
+  let t = `Source: ${esc(ind.source)}, ${esc(ind.table)}. Values as printed.`;
+  if (ind.source.includes('NEP')) t += '<br><b>NEP 5+3+3+4 stages:</b> Foundational (pre-primary to Class 2), Preparatory (Classes 3–5), Middle (Classes 6–8), Secondary (Classes 9–12). The NEP Secondary stage (9–12) = 10+2 Secondary (9–10) + Higher Secondary (11–12); compare it only with other NEP-stage figures.';
+  else if (RATE10.includes(ind.id)) t += '<br><b>10+2 levels:</b> Primary (Classes 1–5), Upper Primary (6–8), Secondary (9–10), Higher Secondary (11–12). For Classes 9–12 together, see the NEP-stage indicator.';
+  return t;
+}
 function noteBox(ind) { return ind.note ? `<div class="note">${esc(ind.note)}</div>` : ''; }
 function valueTable(ind, p, states) {
   return `<div class="tablewrap"><table class="grid"><tr><th>State</th>${YEARS.map(y => `<th>${y}</th>`).join('')}</tr>` +
@@ -280,7 +286,7 @@ function render() {
   window.scrollTo(0, 0);
 }
 
-fetch('data/udise.json?v=202612091054').then(r => r.json()).then(j => {
+fetch('data/udise.json?v=202612091100').then(r => r.json()).then(j => {
   DATA = j; YEARS = j.meta.years; STATES = j.meta.states;
   j.indicators.forEach(d => IND[d.id] = d);
   Chart.register(ChartDataLabels);
