@@ -138,8 +138,8 @@ function home(p) {
     <p class="lead">Click a state card or any number to drill down. Use <b>Compare</b> to put any states side by side.</p>
     <div class="controls" style="margin-bottom:14px">${selectHTML('h-y', 'Year', YEARS.map(v => [v, v]), y)}</div>
     <div class="kpis">${ORDER.map(kpi).join('')}</div>
-    <div class="card"><h2>Indicators at a glance, ${y}</h2>
-      <div class="controls" style="margin-bottom:10px">${selectHTML('g-ind', 'Indicator', [['', 'All indicators'], ...GLANCE.map(([id, l, lab]) => [id + '|' + l, lab])], p.gi || '')}</div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">Indicators at a glance, ${y}</h2>
+      ${selectHTML('g-ind', 'Indicator', [['', 'All indicators'], ...GLANCE.map(([id, l, lab]) => [id + '|' + l, lab])], p.gi || '')}</div>
       <div class="tablewrap"><table class="grid"><tr><th>Indicator</th>${ORDER.map(s => `<th>${esc(sname(s))}</th>`).join('')}</tr>${rows}</table></div>
       <div class="legend"><span class="g">Better than India</span><span class="b">Behind India</span><span>Colour compares the printed state value with the printed India value (for dropout and PTR, lower is better).</span></div>
     </div>
@@ -280,7 +280,7 @@ function render() {
   window.scrollTo(0, 0);
 }
 
-fetch('data/udise.json?v=202612091052').then(r => r.json()).then(j => {
+fetch('data/udise.json?v=202612091054').then(r => r.json()).then(j => {
   DATA = j; YEARS = j.meta.years; STATES = j.meta.states;
   j.indicators.forEach(d => IND[d.id] = d);
   Chart.register(ChartDataLabels);
