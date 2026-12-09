@@ -122,7 +122,7 @@ const GLANCE = [
   ['kgarden', 'all', 'Schools with kitchen garden (%)', 'X'], ['scilab', 'all', 'Schools (with Secondary sections) with science lab (%)', 'S'], ['tink', 'all', 'Secondary schools with tinkering lab (%)', 'S']
 ];
 const STAGES = { P: 'Primary', U: 'Upper Primary', S: 'Secondary', H: 'Higher Secondary', X: 'All schools' };
-const GF = { grp: '', stg: '', st: ORDER.filter(s => s !== 'IN'), q: '', show: 'all' };
+const GF = { grp: '', stg: '', st: ORDER.filter(s => s !== 'IN'), q: '', show: 'all', sel: 'drop|sec' };
 function home(p) {
   if (!YEARS.includes(p.y)) p.y = YEARS[YEARS.length - 1];
   const y = p.y;
@@ -150,8 +150,8 @@ function home(p) {
       <div class="legend"><span class="g">Better than India</span><span class="b">Behind India</span><span>Colour compares the printed state value with the printed India value (for dropout, repetition and PTR, lower is better).</span></div>
     </div>
     <div class="row">
-      <div class="card"><h3>Dropout rate, Secondary (9–10): four-year trend</h3><div class="chartbox"><canvas id="h1"></canvas></div><div class="hint">Click a state in the legend to hide or show it.</div></div>
-      <div class="card"><h3>GER, Secondary (9–10), ${y}</h3><div class="chartbox"><canvas id="h2"></canvas></div><div class="hint">Click a bar to open that state.</div></div>
+      <div class="card"><h3 id="h1t"></h3><div class="chartbox"><canvas id="h1"></canvas></div><div class="hint">Click a state in the legend to hide or show it.</div></div>
+      <div class="card"><h3 id="h2t"></h3><div class="chartbox"><canvas id="h2"></canvas></div><div class="hint">Click a bar to open that state in Explore.</div></div>
     </div>`;
   $('#h-y').onchange = e => go('home', { y: e.target.value });
   document.querySelectorAll('.kpi').forEach(el => el.onclick = () => go('explore', { i: 'ger', l: 'sec', s: el.dataset.s, y }));
@@ -172,12 +172,16 @@ function home(p) {
     });
     $('#glance').innerHTML = `<tr><th>Indicator</th>${cols.map(s => `<th>${esc(sname(s))}</th>`).join('')}</tr>` + (rows.length ? rows.map(([id, l, lab]) => {
       const ind = IND[id], iv = val(ind, 'IN', y, l, 'T', 'all');
-      return `<tr><td>${esc(lab)}</td>` + cols.map(s => {
+      const on = GF.sel === id + '|' + l;
+      return `<tr class="${on ? 'selrow' : ''}"><td class="rowlab" data-k="${id}|${l}" title="Show this indicator in the charts below">${on ? '▶ ' : ''}${esc(lab)}</td>` + cols.map(s => {
         const v = val(ind, s, y, l, 'T', 'all'), b = s === 'IN' ? null : better(ind, v, iv);
         return `<td class="click ${b === true ? 'good' : b === false ? 'bad' : v === null ? 'na' : ''}" data-i="${id}" data-l="${l}" data-s="${s}">${fmt(ind, v)}</td>`;
       }).join('') + '</tr>';
     }).join('') : `<tr><td colspan="${cols.length + 1}" style="text-align:center;color:#888">No indicator matches these filters.</td></tr>`);
-    $('#g-count').textContent = `Showing ${rows.length} of ${GLANCE.length} indicators.`;
+    if (rows.length && !rows.some(r => r[0] + '|' + r[1] === GF.sel)) { GF.sel = rows[0][0] + '|' + rows[0][1]; return drawGlance(); }
+    $('#g-count').textContent = `Showing ${rows.length} of ${GLANCE.length} indicators. Click an indicator name to show it in the charts below; click a number to open it in Explore.`;
+    document.querySelectorAll('#glance td.rowlab').forEach(el => el.onclick = () => { GF.sel = el.dataset.k; drawGlance(); });
+    drawHomeCharts(cols);
     document.querySelectorAll('#glance td.click').forEach(el => el.onclick = () => go('explore', { i: el.dataset.i, l: el.dataset.l, s: el.dataset.s === 'IN' ? 'UP' : el.dataset.s, y }));
   };
   $('#g-grp').onchange = e => { GF.grp = e.target.value; drawGlance(); };
@@ -191,11 +195,17 @@ function home(p) {
   });
   $('#g-reset').onclick = () => { Object.assign(GF, { grp: '', stg: '', st: ORDER.filter(s => s !== 'IN'), q: '', show: 'all' }); home(p); };
   drawGlance();
-  const dr = IND.drop, ge = IND.ger;
-  chart('h1', { type: 'line', data: { labels: YEARS, datasets: ORDER.map(s => Object.assign(lineDS(sname(s), YEARS.map(yy => val(dr, s, yy, 'sec', 'T', 'all')), SCOL[s]), s === 'IN' ? { borderDash: [6, 4] } : {})) },
-    options: baseOpts(dr, { plugins: Object.assign(baseOpts(dr).plugins, { datalabels: { display: false } }) }) });
-  chart('h2', { type: 'bar', data: { labels: ORDER.map(sname), datasets: [barDS('GER Secondary', ORDER.map(s => val(ge, s, y, 'sec', 'T', 'all')), ORDER.map(s => SCOL[s]))] },
-    options: baseOpts(ge, { plugins: Object.assign(baseOpts(ge).plugins, { legend: { display: false } }), onClick: (e, el) => { if (el.length) { const s = ORDER[el[0].index]; go('explore', { i: 'ger', l: 'sec', s: s === 'IN' ? 'UP' : s, y }); } } }) });
+  function drawHomeCharts(cols) {
+    const [id, l] = GF.sel.split('|'), ind = IND[id];
+    const row = GLANCE.find(r => r[0] === id && r[1] === l), lab = row ? row[2] : ind.name;
+    const st = ind.unit === 'num' ? cols.filter(s => s !== 'IN') : cols;
+    $('#h1t').textContent = `${lab}: four-year trend`;
+    $('#h2t').textContent = `${lab}, ${y}`;
+    chart('h1', { type: 'line', data: { labels: YEARS, datasets: st.map(s => Object.assign(lineDS(sname(s), YEARS.map(yy => val(ind, s, yy, l, 'T', 'all')), SCOL[s]), s === 'IN' ? { borderDash: [6, 4] } : {})) },
+      options: baseOpts(ind, { plugins: Object.assign(baseOpts(ind).plugins, { datalabels: { display: false } }), scales: { x: { grid: { display: false } }, y: { grace: '12%', ticks: { callback: v => ind.unit === 'num' ? Number(v).toLocaleString('en-IN') : v } } } }) });
+    chart('h2', { type: 'bar', data: { labels: st.map(sname), datasets: [barDS(lab, st.map(s => val(ind, s, y, l, 'T', 'all')), st.map(s => SCOL[s]))] },
+      options: baseOpts(ind, { plugins: Object.assign(baseOpts(ind).plugins, { legend: { display: false } }), onClick: (e, el) => { if (el.length) { const s = st[el[0].index]; go('explore', { i: id, l, s: s === 'IN' ? 'UP' : s, y }); } } }) });
+  }
 }
 
 // ================= EXPLORE
