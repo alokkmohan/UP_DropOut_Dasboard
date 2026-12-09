@@ -280,7 +280,7 @@ function render() {
   window.scrollTo(0, 0);
 }
 
-fetch('data/udise.json').then(r => r.json()).then(j => {
+fetch('data/udise.json?v=202612091052').then(r => r.json()).then(j => {
   DATA = j; YEARS = j.meta.years; STATES = j.meta.states;
   j.indicators.forEach(d => IND[d.id] = d);
   Chart.register(ChartDataLabels);
