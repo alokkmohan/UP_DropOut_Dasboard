@@ -349,6 +349,8 @@ function girls(p) {
 }
 
 // ================= ABOUT
+const SRC_FILES = [["2022-23", "reports/source/UDISE_2022-23_10plus2_structure.pdf", "12.2 MB", "reports/source/UDISE_2022-23_NEP_structure.pdf", "10.3 MB"], ["2023-24", "reports/source/UDISE_2023-24_10plus2_structure.pdf", "12.0 MB", "reports/source/UDISE_2023-24_NEP_structure.pdf", "11.3 MB"], ["2024-25", "reports/source/UDISE_2024-25_10plus2_structure.pdf", "11.2 MB", "reports/source/UDISE_2024-25_NEP_structure.pdf", "10.0 MB"], ["2025-26", "reports/source/UDISE_2025-26_10plus2_structure.pdf", "11.9 MB", "reports/source/UDISE_2025-26_NEP_structure.pdf", "10.7 MB"]];
+const PPT_FILES = [["reports/ppt/UP_Basic_Education_Trend_2022-26.pptx", "UP Basic Education (Classes 1\u20138) \u2013 Trend, 2022-23 to 2025-26", "2.6 MB"], ["reports/ppt/UP_Secondary_Education_Trend_2022-26.pptx", "UP Secondary Education (Classes 9\u201312) \u2013 Trend, 2022-23 to 2025-26", "2.4 MB"], ["reports/ppt/UP_Basic_Performance_2023-26.pptx", "UP Basic Education \u2013 Performance scorecard, 2023-24 to 2025-26", "1.6 MB"], ["reports/ppt/UP_Secondary_Performance_2023-26.pptx", "UP Secondary Education \u2013 Performance scorecard, 2023-24 to 2025-26", "1.5 MB"], ["reports/ppt/UP_Secondary_Indicators_2023-26.pptx", "UP Secondary \u2013 One indicator per slide, 2023-24 to 2025-26", "1.2 MB"], ["reports/ppt/UP_Class_9-12_Indicators_2023-26.pptx", "UP Classes 9\u201312 (NEP Secondary stage) \u2013 Indicators, 2023-24 to 2025-26", "1.3 MB"]];
 function about() {
   const m = DATA.meta;
   const rows = DATA.indicators.map(d => {
@@ -358,6 +360,13 @@ function about() {
   $('#view').innerHTML = `<h1>About &amp; Sources</h1>
     <div class="card"><h2>Source</h2><p>${esc(m.source)}</p><ul>${m.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
       <p><a class="btn" style="text-decoration:none" href="data/udise_values.csv" download>Download all values (CSV)</a></p></div>
+    <div class="card"><h2>Original source reports (UDISE+)</h2>
+      <p class="lead">Full reports from which every value on this dashboard is taken. Two reports are published each year: the 10+2 structure (Primary, Upper Primary, Secondary, Higher Secondary) and the NEP 5+3+3+4 structure. Both are national reports with a table for each state.</p>
+      <div class="tablewrap"><table class="grid"><tr><th>Year</th><th>10+2 structure report</th><th>NEP 5+3+3+4 structure report</th></tr>${SRC_FILES.map(r => `<tr><td>${r[0]}</td><td style="text-align:left"><a href="${r[1]}" download>Download PDF</a> (${r[2]})</td><td style="text-align:left"><a href="${r[3]}" download>Download PDF</a> (${r[4]})</td></tr>`).join('')}</table></div>
+      <p class="lead">Source: Department of School Education and Literacy, Ministry of Education, Government of India (UDISE+). Files are unmodified copies of the published reports.</p></div>
+    <div class="card"><h2>Presentations prepared from these reports</h2>
+      <p class="lead">Uttar Pradesh decks built from the printed values above.</p>
+      <div class="tablewrap"><table class="grid"><tr><th>Presentation</th><th>File</th></tr>${PPT_FILES.map(r => `<tr><td style="text-align:left">${esc(r[1])}</td><td style="text-align:left"><a href="${r[0]}" download>Download PPTX</a> (${r[2]})</td></tr>`).join('')}</table></div></div>
     <div class="card"><h2>Indicators and available drill-downs</h2><p class="lead">Class-wise detail goes down to the level or NEP stage printed in the reports (for example Primary 1–5, Secondary 9–10, Middle 6–8). The reports do not print single-class values. Dropout, GER and other rates are not printed by school management.</p>
       <div class="tablewrap"><table class="grid"><tr><th>Indicator</th><th>Group</th><th>Drill-down</th><th>Report and table</th></tr>${rows}</table></div></div>`;
 }
